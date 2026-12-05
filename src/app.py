@@ -133,10 +133,15 @@ def cached_summary(place_id: str, place_name: str, as_of: date) -> dict:
 
 names = {p["place_id"]: p["name"] for p in places}
 default = next((p["place_id"] for p in places if p["name"].startswith("Meghana")), places[0]["place_id"])
+# A place just added via "+ Add" is selected here, before the picker is drawn
+# (Streamlit can't change a widget's value after it exists).
+if st.session_state.get("place_next") in names:
+    st.session_state["place"] = st.session_state.pop("place_next")
+if st.session_state.get("place") not in names:
+    st.session_state["place"] = default
 top_l, top_r = st.columns([2.4, 1], vertical_alignment="bottom")
 with top_l:
-    place_id = st.selectbox("Restaurant ▾", list(names), index=list(names).index(default),
-                            format_func=lambda k: names[k], key="place")
+    place_id = st.selectbox("Restaurant ▾", list(names), format_func=lambda k: names[k], key="place")
 with top_r:
     with st.popover("+ Add", width="stretch", help="Add a place: paste a Google Maps link"):
         link = st.text_input("Paste a Google Maps link", placeholder="https://maps.app.goo.gl/…")
@@ -147,11 +152,12 @@ with top_r:
                 st.write("Fetching reviews…")
                 st.code(ingest.ingest(link), language=None)
                 c = db.connect()
-                new_id = c.execute("SELECT place_id FROM places WHERE source_input = ?", (link,)).fetchone()[0]
+                new_id, new_name = c.execute("SELECT place_id, name FROM places WHERE source_input = ?",
+                                             (link,)).fetchone()
                 st.write("Tagging what each review is about…")
-                tag.tag_place(c, new_id, names.get(new_id, "new place"))
+                tag.tag_place(c, new_id, new_name)
                 status.update(label="Done", state="complete")
-            st.session_state["place"] = new_id
+            st.session_state["place_next"] = new_id
             st.rerun()
 
 place = metrics.place_header(conn, place_id)
@@ -203,12 +209,12 @@ low = (f"<span class='rr-low'>low confidence: only {last['n']} reviews</span>"
        if last["n"] < metrics.LOW_CONFIDENCE else "")
 if s.change is None:
     change = "no reviews to compare"
-elif s.change < 0:
+elif s.change <= -0.05:
     change = f"▼ down {abs(s.change):.1f} stars"
-elif s.change > 0:
+elif s.change >= 0.05:
     change = f"▲ up {s.change:.1f} stars"
 else:
-    change = "■ same"
+    change = "■ about the same"
 share = f"{100 * s.bad_share:.0f}%" if s.bad_share is not None else "–"
 if s.normal_bad_share is None:
     usual = "no earlier reviews to compare"
