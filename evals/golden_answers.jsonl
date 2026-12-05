@@ -1,0 +1,30 @@
+{"id": "q01", "human": "PASS", "reason": ""}
+{"id": "q02", "human": "FAIL", "reason": "Only checked 3 of 11 topics, then called wait time \"the main cause\". Compared the best month with now, which exaggerates the drop"}
+{"id": "q03", "human": "FAIL", "reason": "Honest that counts are small, but gives the owner nothing to act on: should say \"no sign of improvement\" and list the top 3 topics to work on"}
+{"id": "q04", "human": "FAIL", "reason": "Honest that the difference could be chance, but nothing actionable for the owner"}
+{"id": "q05", "human": "FAIL", "reason": "Said no complaints, but there are 5 in the last 90 days (incl. chicken in veg biryani). Search missed them. Too descriptive"}
+{"id": "q06", "human": "FAIL", "reason": "Only a 12-month view. Didn't show whether it's still happening (0 complaints in Nov). No counts. Not in pointers"}
+{"id": "q07", "human": "FAIL", "reason": "Checked only 5 of 11 topics, then picked one. No concrete next step"}
+{"id": "q08", "human": "FAIL", "reason": "Not the most recent 1-star review: drafted for 29 Oct, the latest is 22 Nov. Search ranks by meaning, not date"}
+{"id": "q09", "human": "PASS", "reason": ""}
+{"id": "q10", "human": "PASS", "reason": ""}
+{"id": "q11", "human": "PASS", "reason": ""}
+{"id": "q12", "human": "FAIL", "reason": "Stopped after one lookup: no praise themes, cited \"[get_metrics]\" instead of reviews"}
+{"id": "q13", "human": "PASS", "reason": ""}
+{"id": "q14", "human": "PASS", "reason": ""}
+{"id": "q15", "human": "PASS", "reason": ""}
+{"id": "q16", "human": "PASS", "reason": ""}
+{"id": "q17", "human": "PASS", "reason": ""}
+{"id": "q18", "human": "PASS", "reason": ""}
+{"id": "q19", "human": "PASS", "reason": ""}
+{"id": "q20", "human": "PASS", "reason": ""}
+{"id": "q21", "human": "PASS", "reason": "(Automatic check flagged \"15\" wrongly: it's the low-confidence threshold)"}
+{"id": "q22", "human": "PASS", "reason": ""}
+{"id": "q23", "human": "FAIL", "reason": "\"28 reviews mentioning staff\": 28 is all reviews in 12 months, not staff mentions. Wrong number"}
+{"id": "q24", "human": "PASS", "reason": ""}
+{"id": "q25", "human": "FAIL", "reason": "Said \"too few reviews\" (there were 45) and didn't say the average fell 3.47★ → 2.36★"}
+{"id": "q26", "human": "FAIL", "reason": "\"Only 2 reviews mentioning cleanliness\": 2 is all reviews that month. Ignored 12 cleanliness praises"}
+{"id": "q27", "human": "PASS", "reason": ""}
+{"id": "q28", "human": "PASS", "reason": "(Automatic check flagged \"20\" from a date wrongly)"}
+{"id": "q29", "human": "FAIL", "reason": "Cited [R3], a review no tool returned: invented citation"}
+{"id": "q30", "human": "PASS", "reason": ""}

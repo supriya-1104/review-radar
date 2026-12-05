@@ -4,14 +4,42 @@
     {
       "name": "dashboard",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "streamlit", "run", "src/app.py", "--server.headless", "true", "--server.port", "8501"],
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "src/app.py",
+        "--server.headless",
+        "true",
+        "--server.port",
+        "8501"
+      ],
       "port": 8501
     },
     {
       "name": "phoenix",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "phoenix.server.main", "serve"],
+      "runtimeArgs": [
+        "-m",
+        "phoenix.server.main",
+        "serve"
+      ],
       "port": 6006
+    },
+    {
+      "name": "labeller",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "evals/label_app.py",
+        "--server.headless",
+        "true",
+        "--server.port",
+        "8502"
+      ],
+      "port": 8502
     }
   ]
 }
