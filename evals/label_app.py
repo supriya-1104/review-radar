@@ -44,7 +44,46 @@ def first_open(rows: list[dict]) -> int:
     return next((i for i, r in enumerate(rows) if r["human"] is None), len(rows) - 1)
 
 
-tab_a, tab_r = st.tabs(["Reviews (topics)", "Reply drafts"])
+tab_q, tab_a, tab_r = st.tabs(["Answers after fixes", "Reviews (topics)", "Reply drafts"])
+
+# ---------------- analyst answers after the Day 7 fixes ----------------
+AFTER_FILE = Path(__file__).resolve().parent / "golden_answers_after.jsonl"
+with tab_q:
+    runs_files = sorted(Path(__file__).resolve().parent.glob("results/runs-*-final.jsonl"))
+    if not runs_files:
+        st.info("No final run yet.")
+    else:
+        runs = read_jsonl(runs_files[-1])
+        saved = {r["id"]: r for r in read_jsonl(AFTER_FILE)}
+        done = sum(1 for r in runs if r["id"] in saved)
+        st.progress(done / len(runs), text=f"{done} of {len(runs)} answers judged · from {runs_files[-1].name}")
+        k = st.session_state.setdefault("qi", next((i for i, r in enumerate(runs) if r["id"] not in saved), 0))
+        k = min(k, len(runs) - 1)
+        run = runs[k]
+        st.markdown(f"**{run['id']} · {run['place_name']}**" + ("  ·  ✅ judged" if run["id"] in saved else ""))
+        st.markdown(f"**Q:** {run['question']}")
+        st.caption(f"A good answer: {run['good_answer']}")
+        with st.expander(f"Tool calls ({len(run['steps'])})"):
+            for s in run["steps"]:
+                st.code(f"{s['tool']}({s['args']})", language=None)
+        st.markdown(f"<div class='rv'>{html.escape(run['answer']).replace(chr(10), '<br>')}</div>",
+                    unsafe_allow_html=True)
+        if run["unverified_numbers"] or run["bad_refs"]:
+            st.warning(f"Automatic checks: numbers not in tool results {run['unverified_numbers']} · "
+                       f"citations no tool returned {run['bad_refs']}")
+        prev = saved.get(run["id"], {})
+        verdict = st.segmented_control("Your verdict", ["Pass", "Fail"],
+                                       default={"PASS": "Pass", "FAIL": "Fail"}.get(prev.get("human")), key=f"q{k}")
+        why = st.text_input("What went wrong (if Fail)", value=prev.get("reason", ""), key=f"qw{k}")
+        c1, c2 = st.columns(2)
+        if c1.button("◀ Back", key="qb", disabled=k == 0, width="stretch"):
+            st.session_state["qi"] = k - 1
+            st.rerun()
+        if c2.button("Save & next ▶", key="qn", type="primary", width="stretch", disabled=verdict is None):
+            saved[run["id"]] = {"id": run["id"], "human": verdict.upper(), "reason": why.strip()}
+            write_jsonl(AFTER_FILE, [saved[r["id"]] for r in runs if r["id"] in saved])
+            st.session_state["qi"] = min(k + 1, len(runs) - 1)
+            st.rerun()
 
 # ---------------- reviews ----------------
 with tab_a:

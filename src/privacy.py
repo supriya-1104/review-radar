@@ -1,4 +1,4 @@
-"""Hide names reviewers write about themselves inside the review text (D16).
+"""Hide names, phone numbers and emails reviewers write inside the review text (D16).
 
 The reviewer name field is never stored (only a hash, see D11). But some people
 introduce themselves in the text ("Hello, this is KRISHNA") or sign off
@@ -24,6 +24,9 @@ NOT_NAMES = {
 }
 
 _NAME = r"([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?)"
+# Phone numbers (Indian mobiles, landlines with spaces/dashes) and emails (D16, Day 7).
+_PHONE = re.compile(r"(?<!\w)(?:\+?91[\s-]?)?(?:\d[\s-]?){9}\d(?!\w)")
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 _INTRO = re.compile(r"(?i:\b(?:this is|my name is|myself|i am|i'm|im)\s+)" + _NAME)
 _SIGN = re.compile(r"(?:(?i:regards|thanks|thank you|cheers|best)\s*,?\s*\n?\s*|[-–—]\s*)"
                    + _NAME + r"\s*[.!]*\s*$")
@@ -52,4 +55,4 @@ def hide_names(text: str | None, exclude_words: str = "") -> str:
         out.append(s[last:])
         return "".join(out)
 
-    return sub(_SIGN, sub(_INTRO, text))
+    return _PHONE.sub("[phone hidden]", _EMAIL.sub("[email hidden]", sub(_SIGN, sub(_INTRO, text))))

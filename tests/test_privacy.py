@@ -24,3 +24,12 @@ def test_ordinary_words_and_staff_names_kept():
 def test_place_name_not_hidden():
     assert hide_names("This is Meghana at its best", exclude_words="Meghana Foods") == \
         "This is Meghana at its best"
+
+
+def test_phone_numbers_and_emails_hidden():
+    assert hide_names("call me on 98450 12345 please") == "call me on [phone hidden] please"
+    assert hide_names("+91-9845012345") == "[phone hidden]"
+    assert hide_names("mail me at a.b@gmail.com") == "mail me at [email hidden]"
+    # prices, years and counts are not phone numbers
+    for t in ["paid ₹415 for 2 biryanis in 2026", "waited 40 mins", "table 12, 4 people"]:
+        assert hide_names(t) == t

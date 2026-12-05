@@ -108,6 +108,10 @@ def get_metrics(ctx: ToolContext, period: str, aspect: str | None = None, days: 
     }
     if days != "all":
         out["note"] = "Day of week = when the review was posted (Indian time), not the visit date."
+    out["what_these_numbers_mean"] = (
+        f"{label}{' (' + days + 's only)' if days != 'all' else ''}: {n} reviews in total "
+        f"({with_text or 0} with text); {bad or 0} of all {n} were 1-3 stars."
+        + (" Low confidence: fewer than 15 reviews." if n < metrics.LOW_CONFIDENCE else ""))
     if aspect:
         neg, pos = ctx.conn.execute(
             f"SELECT SUM(a.sentiment = 'neg'), SUM(a.sentiment = 'pos') FROM aspects a "
@@ -117,6 +121,10 @@ def get_metrics(ctx: ToolContext, period: str, aspect: str | None = None, days: 
                     "complaints": neg or 0, "praise": pos or 0,
                     "complaint_rate_pct_of_text_reviews":
                         round(100 * (neg or 0) / with_text, 1) if with_text else None})
+        out["what_these_numbers_mean"] += (
+            f" Of those {n} reviews, {neg or 0} complain about {PROBLEM_LABELS[aspect].lower()} and "
+            f"{pos or 0} praise it. Say 'X of {n} reviews complain about...', never call {n} "
+            f"'reviews about {PROBLEM_LABELS[aspect].lower()}'.")
     return out
 
 
@@ -136,7 +144,8 @@ def compare_periods(ctx: ToolContext, period_a: str, period_b: str, aspect: str 
                     days_a: str = "all", days_b: str = "all") -> dict:
     a = get_metrics(ctx, period_a, aspect, days_a)
     b = get_metrics(ctx, period_b, aspect, days_b)
-    out = {"a": a, "b": b}
+    out = {"a": a, "b": b,
+           "what_these_numbers_mean": f"A = {a['what_these_numbers_mean']} B = {b['what_these_numbers_mean']}"}
     if a["avg_stars"] is not None and b["avg_stars"] is not None:
         out["avg_stars_change_a_minus_b"] = round(a["avg_stars"] - b["avg_stars"], 2)
     if aspect:
@@ -167,6 +176,8 @@ def search_reviews(ctx: ToolContext, query: str, period: str = "last_12_months",
     s, e, label = parse_period(period, ctx.as_of)
     hits = search.search(ctx.conn, ctx.place_id, query, _ts(s), _ts(e), stars, min(limit, 10))
     return {"period": label, "query": query, "found": len(hits),
+            "what_these_numbers_mean": f"The {len(hits)} reviews closest in meaning to '{query}', best match "
+                                       "first (not newest first, and not a count of all matching reviews).",
             "reviews": [_review_out(ctx, h["review_id"], h["stars"], h["published_at"], h["text"],
                                     {"match": h["score"]}) for h in hits]}
 
@@ -188,11 +199,54 @@ def get_reviews_by_aspect(ctx: ToolContext, aspect: str, sentiment: str = "neg",
         "ORDER BY r.published_at DESC LIMIT ?",
         (ctx.place_id, aspect, sentiment, _ts(s), _ts(e), min(limit, 10))).fetchall()
     label_map = PROBLEM_LABELS if sentiment == "neg" else PRAISE_LABELS
+    verb = {"neg": "complain about", "pos": "praise", "neutral": "mention"}[sentiment]
     return {"period": label, "aspect": aspect, "aspect_label": label_map[aspect], "sentiment": sentiment,
             "total_matching": total,
+            "what_these_numbers_mean": f"{label}: {total} reviews {verb} {PROBLEM_LABELS[aspect].lower()}; "
+                                       f"showing the newest {len(rows)} of them.",
             "reviews": [_review_out(ctx, r["review_id"], r["stars"], r["published_at"],
                                     clean_text(r["text_translated"] or r["text"]),
                                     {"tagged_quote": hide_names(r["quote"], ctx.place_name)}) for r in rows]}
+
+
+def get_problem_ranking(ctx: ToolContext, period: str = "auto") -> dict:
+    """Day 7 fix 1: every topic at once, ranked by stars lost (same as the
+    dashboard's Fix first), so the analyst can't skip topics."""
+    days = {"last_30_days": 30, "last_90_days": 90, "last_12_months": 365}
+    if period == "auto":
+        w = metrics.choose_window(ctx.conn, ctx.place_id, ctx.as_of)
+    elif period in days:
+        w = metrics.fixed_window(ctx.conn, ctx.place_id, days[period], ctx.as_of)
+    else:
+        raise ValueError('period must be "auto", "last_30_days", "last_90_days" or "last_12_months"')
+    comps = metrics.complaints(ctx.conn, ctx.place_id, w)
+    lost = {p.aspect: p.stars_lost for p in metrics.priorities(ctx.conn, ctx.place_id, w)}
+    s, e = metrics._between(w.start, w.end)
+    n_reviews = ctx.conn.execute("SELECT COUNT(*) FROM reviews WHERE place_id = ? AND published_at >= ? "
+                                 "AND published_at < ?", (ctx.place_id, s, e)).fetchone()[0]
+    n_compl = metrics.complaint_review_count(ctx.conn, ctx.place_id, w)
+    ranked = sorted(comps, key=lambda c: (-(lost.get(c["aspect"]) or 0), -c["n"]))
+    unit = "month" if w.days == 30 else w.label.lower().replace("last ", "")
+    strengths = metrics.strengths(ctx.conn, ctx.place_id, w)
+    return {
+        "period": f"{w.label} ({w.range_text})",
+        "why_this_period": w.reason or "chosen period",
+        "all_reviews_in_period": n_reviews,
+        "reviews_with_any_complaint": n_compl,
+        "topics_checked": len(ASPECTS),
+        "ranking": [{
+            "rank": i + 1, "aspect": c["aspect"], "topic": PROBLEM_LABELS[c["aspect"]],
+            "reviews_complaining_about_this": c["n"],
+            "of_which_1_to_3_stars": c["n_bad_reviews"],
+            "stars_lost": lost.get(c["aspect"]),
+            f"a_normal_{unit}": c["normal"],
+        } for i, c in enumerate(ranked)],
+        "topics_with_no_complaints": [PROBLEM_LABELS[a] for a in ASPECTS if a not in {c["aspect"] for c in comps}],
+        "most_praised": [{"topic": x["label"], "good_reviews_praising_it": x["n"],
+                          "of_good_reviews_with_text": strengths["good_with_text"]} for x in strengths["items"]],
+        "note": "stars_lost = each complaining review's missing stars, shared between the topics it "
+                "complains about; null when a topic has fewer than 2 complaints.",
+    }
 
 
 # ---------- reply drafts ----------
@@ -264,6 +318,15 @@ _ASPECT = {"type": "string", "enum": list(ASPECTS),
            "description": "Topic: " + "; ".join(f"{k} = {v.split(':')[0]}" for k, v in ASPECTS.items())}
 
 DECLARATIONS = [
+    {"name": "get_problem_ranking",
+     "description": "START HERE for 'why', 'what to fix', 'main problems', 'how are we doing' or "
+                    "'what are people complaining about' questions. Checks ALL 11 topics at once and ranks "
+                    "every complaint topic by stars lost (same as the dashboard's Fix first), with counts, "
+                    "a normal-period comparison, topics with no complaints, and the most praised topics. "
+                    "period 'auto' uses the last 30 days, widening to 90 days or 12 months if there are "
+                    "too few complaints.",
+     "parameters": {"type": "object", "properties": {
+         "period": {"type": "string", "enum": ["auto", "last_30_days", "last_90_days", "last_12_months"]}}}},
     {"name": "get_metrics",
      "description": "Numbers for one period: review count, average stars, bad reviews (1-3 stars) and "
                     "their share, with a low_confidence flag under 15 reviews. With `aspect`, also "
@@ -314,7 +377,7 @@ DECLARATIONS = [
          "required": ["review", "text"]}},
 ]
 
-FUNCTIONS = {"get_metrics": get_metrics, "compare_periods": compare_periods,
+FUNCTIONS = {"get_problem_ranking": get_problem_ranking, "get_metrics": get_metrics, "compare_periods": compare_periods,
              "search_reviews": search_reviews, "get_reviews_by_aspect": get_reviews_by_aspect,
              "draft_reply": draft_reply, "save_reply": save_reply}
 

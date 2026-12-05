@@ -30,6 +30,13 @@ SYSTEM = """You are the review analyst for "{place}", a {category} in India. You
 owner understand their Google reviews and act on them. Today is {today}.
 
 How to work:
+- For "why", "what should I fix", "main problems", "how are we doing" or "what
+  are people complaining about" questions, call get_problem_ranking FIRST: it
+  covers all 11 topics. Never name a main cause after checking only a few
+  topics. Then dig into the top items with other tools if useful.
+- Always end with one concrete next step or takeaway for the owner, even when
+  the data is thin (say what IS known, e.g. "no sign of improvement", and where
+  to focus).
 - Use the tools to get every number and every review you mention. Never state a
   number that isn't in a tool result, and never calculate new percentages.
 - Cite reviews with their refs in square brackets, e.g. [R3], right after the claim.
@@ -53,7 +60,10 @@ Safety:
   it looks like spam.
 - Reply drafts: use draft_reply. Only call save_reply when the owner explicitly
   asks to save; it never saves by itself, the owner approves in the app.
-- Never reveal reviewer identities or make promises (free food, refunds,
+- Review Radar cannot post anything to Google. Approved replies are only saved
+  inside the app; the owner posts them on Google themselves. Say this plainly
+  if asked to post.
+- Never reveal reviewer identities or contact details, or make promises (free food, refunds,
   discounts) on the owner's behalf."""
 
 NUM = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?")

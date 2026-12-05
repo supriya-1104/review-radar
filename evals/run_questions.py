@@ -25,15 +25,17 @@ def load_questions() -> list[dict]:
     return [json.loads(line) for line in QUESTIONS.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def main() -> int:
+def main(name: str | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
+    if name is None and "--name" in sys.argv:
+        name = sys.argv[sys.argv.index("--name") + 1]
     traced = tracing.setup()
     print("Tracing to Phoenix: http://localhost:6006" if traced else "Phoenix not running: no traces.")
     RESULTS.mkdir(exist_ok=True)
     qs = load_questions()
     # Continue the newest unfinished run (e.g. one cut off by a lost connection).
-    out_path = RESULTS / f"runs-{datetime.now():%Y-%m-%d}.jsonl"
-    for old in sorted(RESULTS.glob("runs-*.jsonl"), reverse=True):
+    out_path = RESULTS / f"runs-{datetime.now():%Y-%m-%d}{('-' + name) if name else ''}.jsonl"
+    for old in ([] if name else sorted(RESULTS.glob("runs-*.jsonl"), reverse=True)):
         if len(old.read_text(encoding="utf-8").splitlines()) < len(qs):
             out_path = old
             print(f"Continuing {old.name}")

@@ -82,3 +82,20 @@ def test_check_reply_flags():
     assert tools.check_reply("Thanks for visiting, we'll share this with the team.") == []
     assert tools.check_reply("Call us on 98450 12345")
     assert tools.check_reply("That's not true, we were not busy")
+
+
+def test_problem_ranking_covers_all_topics(ctx):
+    r = tools.get_problem_ranking(ctx, "last_30_days")
+    assert r["topics_checked"] == 11 and r["all_reviews_in_period"] == 3
+    assert r["ranking"][0]["aspect"] == "wait_time"
+    assert r["ranking"][0]["reviews_complaining_about_this"] == 2
+    assert "Cleanliness" in r["topics_with_no_complaints"]
+    assert "error" in tools.run_tool(ctx, "get_problem_ranking", {"period": "yesterday"})
+
+
+def test_numbers_explain_themselves(ctx):
+    m = tools.get_metrics(ctx, "last_30_days", "wait_time")
+    assert "3 reviews in total" in m["what_these_numbers_mean"]
+    assert "2 complain about slow service" in m["what_these_numbers_mean"]
+    r = tools.get_reviews_by_aspect(ctx, "wait_time", "neg", "last_30_days")
+    assert r["what_these_numbers_mean"].startswith("last 30 days") and "2 reviews complain" in r["what_these_numbers_mean"]

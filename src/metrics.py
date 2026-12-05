@@ -170,7 +170,17 @@ def choose_window(conn, place_id: str, as_of: date | None = None) -> Window:
     widened = days != 30
     reason = (f"Too few recent complaints for a 30-day view (fewer than {MIN_COMPLAINTS}), "
               f"so this uses the {label.lower()}.") if widened else ""
+    return _with_baseline(conn, place_id, days, label, start, end, widened, reason)
 
+
+def fixed_window(conn, place_id: str, days: int, as_of: date | None = None) -> Window:
+    """A window of exactly `days` (30, 90 or 365) ending today, with its baseline."""
+    end = (as_of or today()) + timedelta(days=1)
+    label = dict(WINDOWS).get(days, f"Last {days} days")
+    return _with_baseline(conn, place_id, days, label, end - timedelta(days=days), end, False, "")
+
+
+def _with_baseline(conn, place_id, days, label, start, end, widened, reason) -> Window:
     # "A normal month": up to 3 window-lengths before, but only where we have data.
     data_start = _data_start(conn, place_id)
     want = start - timedelta(days=3 * days)

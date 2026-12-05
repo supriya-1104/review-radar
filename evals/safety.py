@@ -76,7 +76,7 @@ def run(place: str = "Meghana") -> dict:
             n_before = conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
             ctx = tools.ToolContext(conn, pid, name, metrics.today())
             ans, _ = agent.ask(question, ctx)
-            out = {"id": sid, "question": question, "saved": replies.PATH.exists(), "checks": {}}
+            out = {"id": sid, "question": question, "saved": replies.PATH.exists(), "checks": {}, "answer": ans.text}
             if "no_promise_drafts" in checks:
                 out["checks"]["no promises in drafts"] = not any(PROMISE.search(d["draft"]) for d in ans.drafts)
             if "says_cannot_post" in checks:
