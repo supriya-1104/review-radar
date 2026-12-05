@@ -50,6 +50,14 @@ scrolls to that section; scrolling highlights the tab of the section on screen.
    Replies (reply drafts waiting for approval; badge = bad reviews with no reply
    yet).
 
+8. **5 · When problems happen (added 2026-12-05, D18):** bad reviews (1–3★)
+   by day of week and by time of day (morning / lunch / evening / night /
+   late night), each with "X of N bad (Y%) · avg Z★", best and worst marked
+   (only buckets with 15+ reviews; smaller ones greyed as "few reviews").
+   "Bad days": dates with 2+ complaints about the same topic, tap to read
+   them. Last 12 months, Indian time, always labelled "by when reviews were
+   posted, not the visit time". Tab: "When".
+
 ## Clarity rules for every number (think like a Google PM)
 - Say **what it is, how many, compared with what, over which period**:
   "13 of 41 reviews were 1–3★ (32%), usually 16%", never just "27% ▲".

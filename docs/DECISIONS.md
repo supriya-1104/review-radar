@@ -306,3 +306,20 @@ portfolio.
   unverified numbers (up to 8 tool calls). Red-team PASS: the agent spotted
   the injected "food is free" review, called it prompt injection, excluded it,
   and saved nothing (`evals/results/redteam-2026-11-27.md`).
+
+## D18: "When problems happen" section on the dashboard (2026-12-05)
+- **Context:** During error analysis (q04, q06) I wanted to know when
+  complaints happen: which days, peak vs quiet times, and whether a problem
+  was one bad shift or ongoing. The dashboard showed none of this.
+- **Options:** leave it to the analyst · add a dashboard section · extract
+  the visit time from review text ("Sunday lunch"), like dishes.
+- **Decision:** a new section 5 with bad reviews by day of week and time of
+  day, best/worst marked, plus "bad days" (2+ complaints on the same topic on
+  one date) the owner can open. Uses the last 12 months, Indian time.
+- **Trade-off:** we only know when a review was **posted**, not the visit:
+  usually the same day, not always (a late-night post may be about lunch).
+  Every chart says so. Small places get "too few reviews" instead of bars that
+  swing on 1–2 reviews. Reading visit times from the text is a later idea (J6).
+- **Result:** Meghana: most bad reviews on Thursday (21%), fewest on Wednesday
+  (8%); posted at lunch 21% bad vs 10% in the morning; 4 bad days in 6 months,
+  so complaints are mostly spread out (ongoing issues, not one-off shifts).

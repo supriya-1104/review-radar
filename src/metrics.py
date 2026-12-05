@@ -305,3 +305,73 @@ def unreplied_bad(conn, place_id: str) -> int:
     return conn.execute(
         "SELECT COUNT(*) FROM reviews WHERE place_id = ? AND stars <= 3 AND has_text = 1 "
         "AND (owner_reply IS NULL OR owner_reply = '')", (place_id,)).fetchone()[0]
+
+
+# ---------- when problems happen (D18) ----------
+# Times are when the review was POSTED (converted from UTC to Indian time),
+# not when the person visited. Usually the same day, not always.
+
+_IST = "datetime(published_at, '+330 minutes')"
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+TIME_SLOTS = [("Morning", "6–12", 6, 12), ("Lunch", "12–4 pm", 12, 16),
+              ("Evening", "4–8 pm", 16, 20), ("Night", "8 pm–12", 20, 24), ("Late night", "12–6 am", 0, 6)]
+
+
+def when_window(as_of: date | None = None) -> tuple[date, date]:
+    """Day/time patterns need lots of reviews, so they use the last 12 months."""
+    end = (as_of or today()) + timedelta(days=1)
+    return end - timedelta(days=365), end
+
+
+def _slot_stats(rows) -> dict:
+    n = len(rows)
+    bad = sum(1 for s in rows if s <= 3)
+    return {"n": n, "avg": round(sum(rows) / n, 2) if n else None, "bad": bad,
+            "bad_share": bad / n if n else None, "low_confidence": n < LOW_CONFIDENCE}
+
+
+def by_weekday(conn, place_id: str, start: date, end: date) -> list[dict]:
+    """Mon..Sun: reviews, average stars, bad (1–3★) count and share."""
+    lo, hi = _between(start, end)
+    buckets = defaultdict(list)
+    for dow, stars in conn.execute(
+            f"SELECT CAST(strftime('%w', {_IST}) AS INTEGER), stars FROM reviews "
+            "WHERE place_id = ? AND published_at >= ? AND published_at < ?", (place_id, lo, hi)):
+        buckets[(dow - 1) % 7].append(stars)   # SQLite: 0 = Sunday -> index 6
+    return [{"day": WEEKDAYS[i], **_slot_stats(buckets[i])} for i in range(7)]
+
+
+def by_time_of_day(conn, place_id: str, start: date, end: date) -> list[dict]:
+    lo, hi = _between(start, end)
+    buckets = defaultdict(list)
+    for hour, stars in conn.execute(
+            f"SELECT CAST(strftime('%H', {_IST}) AS INTEGER), stars FROM reviews "
+            "WHERE place_id = ? AND published_at >= ? AND published_at < ?", (place_id, lo, hi)):
+        for name, _, a, b in TIME_SLOTS:
+            if a <= hour < b:
+                buckets[name].append(stars)
+    return [{"slot": name, "hours": hours, **_slot_stats(buckets[name])} for name, hours, _, _ in TIME_SLOTS]
+
+
+def best_and_worst(rows: list[dict], key: str = "bad_share") -> tuple[dict | None, dict | None]:
+    """Lowest and highest bad share among buckets with enough reviews."""
+    ok = [r for r in rows if not r["low_confidence"]]
+    if len(ok) < 2:
+        return None, None
+    return min(ok, key=lambda r: r[key]), max(ok, key=lambda r: r[key])
+
+
+def bad_days(conn, place_id: str, start: date, end: date, min_complaints: int = 2) -> list[dict]:
+    """Days with 2+ complaints about the SAME topic: possibly one bad shift."""
+    lo, hi = _between(start, end)
+    rows = conn.execute(
+        f"SELECT date({_IST.replace('published_at', 'r.published_at')}) d, a.aspect, "
+        "GROUP_CONCAT(a.review_id, '|') ids, COUNT(*) n FROM aspects a JOIN reviews r USING (review_id) "
+        "WHERE r.place_id = ? AND a.sentiment = 'neg' AND r.published_at >= ? AND r.published_at < ? "
+        "GROUP BY 1, 2 HAVING n >= ? ORDER BY d DESC", (place_id, lo, hi, min_complaints)).fetchall()
+    out = []
+    for d, aspect, ids, n in rows:
+        day = date.fromisoformat(d)
+        out.append({"date": day, "weekday": WEEKDAYS[day.weekday()], "aspect": aspect,
+                    "label": PROBLEM_LABELS[aspect], "n": n, "review_ids": ids.split("|")})
+    return out

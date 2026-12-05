@@ -63,7 +63,7 @@ h1, h2, h3, p {{ color: {INK}; }}
 .rr-low {{ display: inline-block; border: 1.5px dashed currentColor; border-radius: 999px; padding: 1px 8px;
   font-size: 11px; font-weight: 700; margin-left: 6px; }}
 .rr-tabs {{ display: flex; gap: 4px; background: {CREAM}; padding: 8px 0 8px; }}
-.rr-tabs a {{ flex: 1; text-align: center; padding: 10px 2px; border-radius: 999px; font-size: 12px; white-space: nowrap; font-weight: 700;
+.rr-tabs a {{ flex: 1 1 auto; text-align: center; padding: 10px 6px; border-radius: 999px; font-size: 11.5px; white-space: nowrap; font-weight: 700;
   color: {INK} !important; text-decoration: none !important; background: #F1E3CB; min-height: 20px; }}
 .rr-tabs a.active {{ background: {INK}; color: #fff !important; }}
 div[data-testid="stElementContainer"]:has(.rr-tabs) {{ position: sticky; top: 0; z-index: 50; background: {CREAM}; }}
@@ -242,7 +242,8 @@ if text["source"] == "template":
 
 st.markdown("""<div class="rr-tabs" id="rr-tabs">
 <a href="#rr-fix" data-t="rr-fix" class="active">Fix first</a><a href="#rr-working" data-t="rr-working">Working</a>
-<a href="#rr-trend" data-t="rr-trend">Trend</a><a href="#rr-complaints" data-t="rr-complaints">Complaints</a></div>""",
+<a href="#rr-trend" data-t="rr-trend">Trend</a><a href="#rr-complaints" data-t="rr-complaints">Complaints</a>
+<a href="#rr-when" data-t="rr-when">When</a></div>""",
             unsafe_allow_html=True)
 
 window_note = (f"<div class='rr-note'>📅 {e(w.label)} ({w.range_text}). {e(w.reason)}</div>"
@@ -438,7 +439,78 @@ st.markdown(f"<div class='rr-muted'>{foot} Counts are complaints; one review can
             unsafe_allow_html=True)
 
 
-# ---------------- 7 · bottom bar ----------------
+# ---------------- 7 · When problems happen (D18) ----------------
+
+ws, we = metrics.when_window(as_of)
+data_from = conn.execute("SELECT MIN(published_at) FROM reviews WHERE place_id = ? AND published_at >= ?",
+                         (place_id, ws.isoformat())).fetchone()[0]
+shown_from = date.fromisoformat(data_from[:10]) if data_from else ws
+section("rr-when", "5 · When problems happen",
+        f"Bad reviews (1–3★) by day and time · {metrics.fmt_range(shown_from, we)} · "
+        "by when reviews were <b>posted</b>, not the visit time")
+
+
+def when_bars(rows: list[dict], name_key: str, extra_key: str | None = None) -> str:
+    best, worst = metrics.best_and_worst(rows)
+    biggest = max((r["bad_share"] or 0) for r in rows) or 1
+    html_rows = ""
+    for r in rows:
+        name = r[name_key] + (f" <span class='rr-muted'>{r[extra_key]}</span>" if extra_key else "")
+        if r["n"] == 0:
+            detail, badge, width = "no reviews", "", 0
+        else:
+            detail = f"{r['bad']} of {r['n']} bad ({100 * r['bad_share']:.0f}%) · avg {r['avg']:.1f}★"
+            width = 100 * (r["bad_share"] or 0) / biggest
+            badge = ""
+            if r["low_confidence"]:
+                badge = "<span class='rr-low' style='border-color:#6E655B;color:#6E655B'>few reviews</span>"
+            elif best and r is best:
+                badge = f"<span class='rr-badge' style='background:#CDE7DF'>✓ best</span>"
+            elif worst and r is worst:
+                badge = f"<span class='rr-badge' style='background:{CORAL}'>▲ worst</span>"
+        colour = "#D9CBB4" if r["low_confidence"] else CORAL
+        html_rows += (f"<div class='rr-bar'><div><b>{name}</b> · {detail}</div><div>{badge}</div>"
+                      f"<div class='track'><div class='fill' style='width:{width:.0f}%;background:{colour}'></div></div></div>")
+    return html_rows
+
+
+days = metrics.by_weekday(conn, place_id, ws, we)
+slots = metrics.by_time_of_day(conn, place_id, ws, we)
+d_best, d_worst = metrics.best_and_worst(days)
+t_best, t_worst = metrics.best_and_worst(slots)
+headline = []
+if d_worst:
+    headline.append(f"📅 Most bad reviews on <b>{d_worst['day']}</b> ({100 * d_worst['bad_share']:.0f}%), "
+                    f"fewest on <b>{d_best['day']}</b> ({100 * d_best['bad_share']:.0f}%).")
+if t_worst:
+    headline.append(f"🕐 Posted at <b>{t_worst['slot'].lower()}</b>: {100 * t_worst['bad_share']:.0f}% bad, "
+                    f"vs {100 * t_best['bad_share']:.0f}% at {t_best['slot'].lower()}.")
+if not headline:
+    headline.append(f"Too few reviews to compare days or times (each needs {metrics.LOW_CONFIDENCE}+).")
+st.markdown("<div class='rr-note'>" + "<br>".join(headline) + "</div>", unsafe_allow_html=True)
+
+st.markdown("**📅 By day of the week**", unsafe_allow_html=True)
+st.markdown(when_bars(days, "day"), unsafe_allow_html=True)
+st.markdown("**🕐 By time of day**", unsafe_allow_html=True)
+st.markdown(when_bars(slots, "slot", "hours"), unsafe_allow_html=True)
+
+st.markdown("**🔥 Bad days**: 2+ complaints about the same thing on one day", unsafe_allow_html=True)
+bad = metrics.bad_days(conn, place_id, ws, we)
+if not bad:
+    st.markdown("<div class='rr-note'>No bad days: complaints are spread out, not bunched on one day.</div>",
+                unsafe_allow_html=True)
+else:
+    st.markdown(f"<div class='rr-muted'>{len(bad)} in this period. Worth asking the team what happened on "
+                "that shift.</div>", unsafe_allow_html=True)
+    for b in bad[:6]:
+        with st.expander(f"{b['weekday']} {b['date']:%d %b} · {b['label']}: {b['n']} complaints"):
+            for rid in dict.fromkeys(b["review_ids"]):
+                views.review_card(conn, place["name"], rid)
+st.markdown("<div class='rr-muted'>Times are converted to Indian time. A review posted late at night may "
+            "be about lunch, so treat these as hints to check with your team.</div>", unsafe_allow_html=True)
+
+
+# ---------------- 8 · bottom bar ----------------
 
 bottom_nav()
 

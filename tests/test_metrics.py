@@ -103,3 +103,39 @@ def test_monthly_trend_flags_low_confidence(conn):
 def test_fmt_range():
     assert metrics.fmt_range(date(2026, 10, 27), date(2026, 11, 26)) == "27 Oct – 25 Nov"
     assert metrics.fmt_range(date(2025, 12, 1), date(2026, 1, 2)) == "1 Dec 2025 – 1 Jan 2026"
+
+
+def test_by_weekday_uses_indian_time(conn):
+    # a1 (24 Nov) and a5 (17 Nov) are both Tuesdays; 12:00 UTC = 17:30 IST, same day
+    s, e = metrics.when_window(AS_OF)
+    days = {d["day"]: d for d in metrics.by_weekday(conn, "P", s, e)}
+    assert days["Tue"]["n"] == 2 and days["Tue"]["avg"] == 3   # 5★ and 1★
+    assert sum(d["n"] for d in days.values()) == 10
+    assert all(d["low_confidence"] for d in days.values())
+
+
+def test_time_of_day_slots(conn):
+    s, e = metrics.when_window(AS_OF)
+    slots = {t["slot"]: t for t in metrics.by_time_of_day(conn, "P", s, e)}
+    assert slots["Evening"]["n"] == 10          # every fake review is 12:00 UTC = 17:30 IST
+
+
+def test_bad_days_need_two_complaints_same_topic(conn):
+    s, e = metrics.when_window(AS_OF)
+    assert metrics.bad_days(conn, "P", s, e) == []
+    # a second wait-time complaint on the same day as a4 (5 days ago)
+    conn.execute("INSERT INTO reviews (review_id, place_id, stars, text, published_at, has_text) "
+                 "VALUES ('a4b', 'P', 1, 'x', ?, 1)", ((AS_OF - timedelta(days=5)).isoformat() + "T08:00:00.000Z",))
+    conn.execute("INSERT INTO aspects VALUES ('a4b', 'wait_time', 'neg', 'q')")
+    days = metrics.bad_days(conn, "P", s, e)
+    assert len(days) == 1 and days[0]["aspect"] == "wait_time" and days[0]["n"] == 2
+    assert set(days[0]["review_ids"]) == {"a4", "a4b"}
+
+
+def test_best_and_worst_skip_small_buckets():
+    rows = [{"day": "Mon", "bad_share": 0.1, "low_confidence": False},
+            {"day": "Tue", "bad_share": 0.5, "low_confidence": True},
+            {"day": "Wed", "bad_share": 0.3, "low_confidence": False}]
+    best, worst = metrics.best_and_worst(rows)
+    assert best["day"] == "Mon" and worst["day"] == "Wed"
+    assert metrics.best_and_worst(rows[:2]) == (None, None)
