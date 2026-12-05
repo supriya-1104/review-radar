@@ -375,3 +375,18 @@ def bad_days(conn, place_id: str, start: date, end: date, min_complaints: int = 
         out.append({"date": day, "weekday": WEEKDAYS[day.weekday()], "aspect": aspect,
                     "label": PROBLEM_LABELS[aspect], "n": n, "review_ids": ids.split("|")})
     return out
+
+
+def day_time_grid(conn, place_id: str, start: date, end: date) -> list[list[dict]]:
+    """7 x 5 grid (Mon..Sun x TIME_SLOTS): reviews and bad reviews per cell,
+    for the dashboard heatmap. Counts, not shares: cells are small."""
+    lo, hi = _between(start, end)
+    grid = [[{"n": 0, "bad": 0} for _ in TIME_SLOTS] for _ in WEEKDAYS]
+    for dow, hour, stars in conn.execute(
+            f"SELECT CAST(strftime('%w', {_IST}) AS INTEGER), CAST(strftime('%H', {_IST}) AS INTEGER), stars "
+            "FROM reviews WHERE place_id = ? AND published_at >= ? AND published_at < ?", (place_id, lo, hi)):
+        col = next(i for i, (_, _, a, b) in enumerate(TIME_SLOTS) if a <= hour < b)
+        cell = grid[(dow - 1) % 7][col]
+        cell["n"] += 1
+        cell["bad"] += stars <= 3
+    return grid

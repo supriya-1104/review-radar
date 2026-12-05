@@ -323,3 +323,21 @@ portfolio.
 - **Result:** Meghana: most bad reviews on Thursday (21%), fewest on Wednesday
   (8%); posted at lunch 21% bad vs 10% in the morning; 4 bad days in 6 months,
   so complaints are mostly spread out (ongoing issues, not one-off shifts).
+
+## D19: Redesign: numbers and charts, not sentences (2026-12-05)
+- **Context:** The dashboard explained itself in sentences ("It comes up in 5
+  reviews, 5 of them 1–3★...") that an owner between services won't read. A
+  reference dashboard I liked uses big numbers, small labels, chips and charts.
+- **Options:** keep the pastel palette with a compact layout · adopt the
+  reference style (deep green on white cards, light grey page).
+- **Decision:** reference style. Coral only for problems. Top: rating + 4 KPI
+  tiles (bad %, #1 problem, most praised, replies due) and one "Do this next"
+  bar; the AI headline sentence is dropped (the tiles say it). Fix first: rows
+  with "X★ lost" and a % ring, "why" as 3 mini stats. What's working: % bars.
+  Complaints: bar chart, this period vs a normal month. When: day × time
+  heatmap of bad-review counts, worst day/time tiles.
+- **Trade-off:** much faster to scan; the clarity rules (D8) survive as small
+  grey labels and chips (period, counts, "low confidence") rather than
+  sentences, so some context is smaller and easier to miss. Replaces the
+  pastel palette from D7.
+- **Result:**

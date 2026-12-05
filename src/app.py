@@ -22,14 +22,21 @@ from src.tag import clean_text
 
 st.set_page_config(page_title="Review Radar", page_icon="📡", layout="centered")
 
-TEAL, CORAL, YELLOW, LAVENDER, PEACH, INK, CREAM = (
-    "#2F7F6E", "#EE7B8E", "#F6B73C", "#B3A8F2", "#F7CBA4", "#1F1D1B", "#FBF3E4")
+# Reference style (D19): deep green on white cards, light grey page, coral only for problems.
+GREEN, GREEN_2, MINT, BG, CARD, INK, MUTED, LINE, CORAL, CORAL_BG, AMBER = (
+    "#1F5C4D", "#2E7D67", "#DCEFE7", "#F2F4F3", "#FFFFFF", "#16211D", "#6B7671", "#E4E9E7",
+    "#E5675F", "#FCE7E4", "#F2B53A")
 
 e = html.escape  # every piece of review text goes through this
 
 
 def stars(x) -> str:
     return f"{x:.1f}★" if x is not None else "–"
+
+
+def chip(text: str, kind: str = "neutral") -> str:
+    """Small pill like the reference's '+3.2%': good / bad / neutral / warn."""
+    return f"<span class='chip {kind}'>{text}</span>"
 
 
 # ---------------- styles ----------------
@@ -43,69 +50,67 @@ div[data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 8px !
 div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{ min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }}
 iframe[height="1"] {{ display: none; }}
 header[data-testid="stHeader"], #MainMenu, footer {{ display: none !important; }}
-.stApp {{ background: {CREAM}; }}
-.block-container {{ max-width: 430px !important; padding: 14px 14px 110px !important; }}
+.stApp {{ background: {BG}; }}
+.block-container {{ max-width: 430px !important; padding: 12px 12px 110px !important; }}
 h1, h2, h3, p {{ color: {INK}; }}
-.rr-muted {{ color: #6E655B; font-size: 13px; }}
-.rr-card {{ border-radius: 26px; padding: 18px 18px 16px; margin: 0 0 12px; position: relative; overflow: hidden; }}
-.rr-summary {{ background: {TEAL}; color: #fff; }}
-.rr-summary * {{ color: #fff; }}
-.rr-summary .rr-curve {{ position: absolute; right: -40px; top: -40px; width: 170px; height: 170px;
-  border: 26px solid rgba(255,255,255,.12); border-radius: 50%; }}
-.rr-eyebrow {{ font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }}
-.rr-big {{ font-size: 52px; font-weight: 800; line-height: 1; margin: 6px 0 2px; }}
-.rr-tiles {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 12px; }}
-.rr-tile {{ background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 11px; font-size: 12.5px; line-height: 1.35; }}
-.rr-tile b {{ font-size: 16px; }}
-.rr-next {{ background: {YELLOW}; border-radius: 18px; padding: 12px 14px; margin-top: 10px; }}
-.rr-next, .rr-next * {{ color: {INK} !important; }}
-.rr-next a {{ font-weight: 700; text-decoration: none; }}
-.rr-low {{ display: inline-block; border: 1.5px dashed currentColor; border-radius: 999px; padding: 1px 8px;
-  font-size: 11px; font-weight: 700; margin-left: 6px; }}
-.rr-tabs {{ display: flex; gap: 4px; background: {CREAM}; padding: 8px 0 8px; }}
-.rr-tabs a {{ flex: 1 1 auto; text-align: center; padding: 10px 6px; border-radius: 999px; font-size: 11.5px; white-space: nowrap; font-weight: 700;
-  color: {INK} !important; text-decoration: none !important; background: #F1E3CB; min-height: 20px; }}
-.rr-tabs a.active {{ background: {INK}; color: #fff !important; }}
-div[data-testid="stElementContainer"]:has(.rr-tabs) {{ position: sticky; top: 0; z-index: 50; background: {CREAM}; }}
-.rr-section {{ scroll-margin-top: 64px; margin: 22px 0 4px; }}
-.rr-section h2 {{ font-size: 22px; font-weight: 800; margin: 0; padding: 0; }}
-.rr-sub {{ color: #6E655B; font-size: 13px; margin: 2px 0 10px; }}
-.rr-note {{ background: #F1E3CB; border-radius: 14px; padding: 8px 12px; font-size: 12.5px; margin-bottom: 10px; }}
-.rr-row {{ display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 12px 14px; margin-bottom: 8px; background: #fff; }}
-.rr-row.sel {{ background: {CORAL}; }}
-.rr-rank {{ font-size: 13px; font-weight: 800; width: 26px; }}
-.rr-row .t {{ flex: 1; font-size: 13px; line-height: 1.35; }}
-.rr-row .t b {{ font-size: 15px; }}
-.rr-ring {{ width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; }}
-.rr-ring span {{ width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center;
-  font-size: 11px; font-weight: 800; color: {INK}; }}
-.rr-why {{ background: {INK}; color: #fff; }}
-.rr-why * {{ color: #fff; }}
-.rr-why ol {{ padding-left: 18px; margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; }}
-.rr-review {{ background: #fff; border-radius: 20px; padding: 14px; font-size: 14px; line-height: 1.45; margin: 4px 0 8px; }}
-.rr-review mark {{ background: {PEACH}; border-radius: 6px; padding: 0 3px; }}
-.rr-strength {{ border-radius: 22px; padding: 14px 16px; margin-bottom: 8px; }}
-.rr-strength .n {{ font-size: 13px; font-weight: 700; }}
-.rr-strength .q {{ font-size: 13.5px; margin-top: 6px; font-style: italic; }}
-.rr-bar {{ display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin-bottom: 11px; font-size: 13px; }}
-.rr-bar .track {{ grid-column: 1 / 3; height: 14px; background: #F1E3CB; border-radius: 999px; overflow: hidden; }}
-.rr-bar .fill {{ height: 100%; border-radius: 999px; }}
-.rr-badge {{ font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }}
-.rr-nav {{ position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(430px, 100%);
-  background: {INK}; border-radius: 22px 22px 0 0; display: flex; justify-content: space-around; padding: 8px 6px 12px; z-index: 100; }}
-.rr-nav a {{ color: #fff !important; text-decoration: none !important; font-size: 11px; font-weight: 600; text-align: center;
-  min-width: 70px; min-height: 44px; opacity: .65; position: relative; }}
-.rr-nav a.on {{ opacity: 1; }}
-.rr-nav a .i {{ display: block; font-size: 19px; line-height: 1.3; }}
-.rr-nav a .dot {{ position: absolute; top: -2px; right: 12px; background: {CORAL}; color: {INK}; border-radius: 999px;
-  font-size: 10px; font-weight: 800; padding: 0 5px; }}
+.rr-muted {{ color: {MUTED}; font-size: 12px; }}
+.card {{ background: {CARD}; border-radius: 18px; padding: 14px; margin: 0 0 10px; border: 1px solid {LINE}; }}
+.card-h {{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }}
+.card-h h3 {{ font-size: 16px; font-weight: 800; margin: 0; padding: 0; }}
+.lbl {{ color: {MUTED}; font-size: 11.5px; font-weight: 600; }}
+.big {{ font-size: 40px; font-weight: 800; line-height: 1; color: {INK}; }}
+.num {{ font-size: 22px; font-weight: 800; line-height: 1.1; color: {INK}; }}
+.chip {{ display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }}
+.chip.good {{ background: {MINT}; color: {GREEN}; }}
+.chip.bad {{ background: {CORAL_BG}; color: #B5372F; }}
+.chip.neutral {{ background: #EEF1F0; color: {MUTED}; }}
+.chip.warn {{ background: #FFF3D6; color: #8A6100; border: 1px dashed #D9A93B; }}
+.kpis {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }}
+.kpi {{ background: {CARD}; border: 1px solid {LINE}; border-radius: 16px; padding: 11px 12px; }}
+.kpi .num {{ margin: 4px 0 4px; }}
+.hero {{ background: {CARD}; border: 1px solid {LINE}; border-radius: 18px; padding: 14px; margin-bottom: 10px; }}
+.next {{ background: {GREEN}; border-radius: 18px; padding: 13px 14px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }}
+.next, .next * {{ color: #fff !important; }}
+.next .t {{ flex: 1; font-size: 14px; font-weight: 600; line-height: 1.35; }}
+.next a {{ width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  text-decoration: none; font-weight: 800; color: {GREEN} !important; flex: none; }}
+.rr-tabs {{ display: flex; gap: 3px; background: {BG}; padding: 8px 0; }}
+.rr-tabs a {{ flex: 1 1 auto; text-align: center; padding: 8px 3px; border-radius: 999px; font-size: 11px; white-space: nowrap; font-weight: 700;
+  color: {INK} !important; text-decoration: none !important; background: {CARD}; border: 1px solid {LINE}; }}
+.rr-tabs a.active {{ background: {GREEN}; color: #fff !important; border-color: {GREEN}; }}
+div[data-testid="stElementContainer"]:has(.rr-tabs) {{ position: sticky; top: 0; z-index: 50; background: {BG}; }}
+.rr-section {{ scroll-margin-top: 60px; margin: 16px 0 6px; }}
+.rr-section h2 {{ font-size: 18px; font-weight: 800; margin: 0; padding: 0; }}
+.rr-sub {{ color: {MUTED}; font-size: 12px; margin: 1px 0 8px; }}
+.row {{ display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid {LINE}; }}
+.row:first-of-type {{ border-top: none; }}
+.row .rank {{ font-size: 12px; font-weight: 800; color: {MUTED}; width: 22px; }}
+.row .t {{ flex: 1; min-width: 0; }}
+.row .t b {{ font-size: 14px; display: block; }}
+.row .r {{ text-align: right; }}
+.row.sel .rank, .row.sel .t b {{ color: {CORAL}; }}
+.ring {{ width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; }}
+.ring span {{ width: 31px; height: 31px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  font-size: 10.5px; font-weight: 800; color: {INK}; }}
+.minis {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 10px; }}
+.mini {{ background: {CARD}; border: 1px solid {LINE}; border-radius: 14px; padding: 9px 10px; }}
+.mini .num {{ font-size: 17px; }}
+.rr-review {{ background: {BG}; border-radius: 14px; padding: 12px; font-size: 13.5px; line-height: 1.45; margin: 4px 0 8px; }}
+.rr-review mark {{ background: {CORAL_BG}; color: #8E2A23; border-radius: 5px; padding: 0 3px; }}
+.bar {{ height: 8px; background: #EEF1F0; border-radius: 999px; overflow: hidden; margin-top: 6px; }}
+.bar div {{ height: 100%; border-radius: 999px; background: {GREEN_2}; }}
+.q {{ color: {MUTED}; font-size: 12px; font-style: italic; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.rr-low {{ display: inline-block; border: 1px dashed {MUTED}; color: {MUTED}; border-radius: 999px; padding: 0 7px; font-size: 10.5px; font-weight: 700; }}
+.rr-badge {{ font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }}
 .st-key-rr-bottom {{ position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(430px, 100%);
-  background: {INK}; border-radius: 22px 22px 0 0; padding: 6px 8px 10px; z-index: 100; }}
-.st-key-rr-bottom button {{ background: transparent !important; border: none !important; color: #fff !important;
-  opacity: .65; min-height: 48px; padding: 2px !important; }}
-.st-key-rr-bottom button[kind="primary"] {{ opacity: 1; background: rgba(255,255,255,.12) !important; }}
-.st-key-rr-bottom button p {{ font-size: 11.5px !important; font-weight: 600; line-height: 1.25; white-space: pre-line; color: #fff !important; }}
-div[data-testid="stSelectbox"] label, div[data-testid="stSegmentedControl"] label {{ font-size: 12px !important; }}
+  background: {CARD}; border-top: 1px solid {LINE}; border-radius: 20px 20px 0 0; padding: 6px 8px 10px; z-index: 100;
+  box-shadow: 0 -4px 18px rgba(22,33,29,.06); }}
+.st-key-rr-bottom button {{ background: transparent !important; border: none !important; min-height: 46px; padding: 2px !important; }}
+.st-key-rr-bottom button p {{ font-size: 11px !important; font-weight: 600; line-height: 1.25; white-space: pre-line; color: {MUTED} !important; }}
+.st-key-rr-bottom button[kind="primary"] {{ background: {MINT} !important; border-radius: 14px !important; }}
+.st-key-rr-bottom button[kind="primary"] p {{ color: {GREEN} !important; font-weight: 800; }}
+div[data-testid="stSelectbox"] label, div[data-testid="stSegmentedControl"] label {{ font-size: 11.5px !important; color: {MUTED} !important; }}
+div[data-testid="stSelectbox"] > div > div {{ background: {CARD} !important; border-radius: 12px !important; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -171,8 +176,8 @@ trend = metrics.monthly_trend(conn, place_id, as_of)
 text = cached_summary(place_id, place["name"], as_of)
 
 st.markdown(
-    f"<div class='rr-muted'>{e(place.get('category') or '')} · All-time Google rating "
-    f"<b>{stars(place.get('total_score'))}</b> · {place.get('reviews_count', 0):,} reviews on Google</div>",
+    f"<div class='rr-muted' style='margin:-4px 0 10px'>{e(place.get('category') or '')} · Google all-time "
+    f"<b>{stars(place.get('total_score'))}</b> ({place.get('reviews_count', 0):,})</div>",
     unsafe_allow_html=True)
 
 
@@ -202,46 +207,61 @@ if view != "dash":
     st.stop()
 
 
-# ---------------- 1 · summary card ----------------
+# ---------------- 1 · overview: KPI tiles + one action ----------------
 
 last, prev = s.last, s.prev
-low = (f"<span class='rr-low'>low confidence: only {last['n']} reviews</span>"
-       if last["n"] < metrics.LOW_CONFIDENCE else "")
+period = metrics.fmt_range(last["start"], last["end"])
 if s.change is None:
-    change = "no reviews to compare"
+    change_chip = chip("no earlier data")
 elif s.change <= -0.05:
-    change = f"▼ down {abs(s.change):.1f} stars"
+    change_chip = chip(f"▼ {abs(s.change):.1f} vs prev. 30d", "bad")
 elif s.change >= 0.05:
-    change = f"▲ up {s.change:.1f} stars"
+    change_chip = chip(f"▲ {s.change:.1f} vs prev. 30d", "good")
 else:
-    change = "■ about the same"
-share = f"{100 * s.bad_share:.0f}%" if s.bad_share is not None else "–"
-if s.normal_bad_share is None:
-    usual = "no earlier reviews to compare"
-elif s.normal_n < metrics.LOW_CONFIDENCE:
-    usual = f"too few earlier reviews to compare ({s.normal_n})"
+    change_chip = chip("■ same as prev. 30d")
+low_chip = chip(f"low confidence · {last['n']} reviews", "warn") if last["n"] < metrics.LOW_CONFIDENCE else ""
+
+if s.bad_share is None:
+    bad_val, bad_chip = "–", ""
 else:
-    usual = f"a normal month {100 * s.normal_bad_share:.0f}% ({s.normal_n} reviews)"
-arrow = ""
-if s.bad_share is not None and s.normal_bad_share is not None and s.normal_n >= metrics.LOW_CONFIDENCE:
-    arrow = "▲ " if s.bad_share > s.normal_bad_share else ("▼ " if s.bad_share < s.normal_bad_share else "■ ")
+    bad_val = f"{100 * s.bad_share:.0f}%"
+    if s.normal_bad_share is None or s.normal_n < metrics.LOW_CONFIDENCE:
+        bad_chip = chip("no normal to compare")
+    else:
+        kind = "bad" if s.bad_share > s.normal_bad_share else "good"
+        bad_chip = chip(f"normal {100 * s.normal_bad_share:.0f}%", kind)
+
+saved_replies = replies.for_place(place_id)
+replies_due = sum(1 for (rid,) in conn.execute(
+    "SELECT review_id FROM reviews WHERE place_id = ? AND stars <= 3 AND has_text = 1 "
+    "AND (owner_reply IS NULL OR owner_reply = '')", (place_id,)) if rid not in saved_replies)
+top1 = top[0] if top else None
 
 st.markdown(f"""
-<div class="rr-card rr-summary"><div class="rr-curve"></div>
-  <div class="rr-eyebrow">Last 30 days · {metrics.fmt_range(last['start'], last['end'])}</div>
-  <div class="rr-big">{stars(last['avg'])}</div>
-  <div>average from <b>{last['n']}</b> new reviews{low}</div>
-  <div class="rr-tiles">
-    <div class="rr-tile">Previous 30 days<br><b>{stars(prev['avg'])}</b> · {prev['n']} reviews<br>{change}</div>
-    <div class="rr-tile">Bad reviews (1–3★)<br><b>{last['bad']} of {last['n']}</b> · {share}<br>{arrow}{usual}</div>
+<div class="hero">
+  <div class="card-h"><span class="lbl">LAST 30 DAYS · {period}</span>{low_chip}</div>
+  <div style="display:flex;align-items:flex-end;gap:10px;margin-top:6px">
+    <div class="big">{stars(last['avg'])}</div>
+    <div style="padding-bottom:4px">{change_chip}<div class="lbl" style="margin-top:3px">avg of {last['n']} reviews · prev. {stars(prev['avg'])} ({prev['n']})</div></div>
   </div>
-  <div style="font-size:15px;line-height:1.45">{e(text['headline'])}</div>
-  <div class="rr-next"><div class="rr-eyebrow" style="opacity:1">Do this next</div>
-    <div style="font-size:14.5px;font-weight:600;margin:3px 0 6px">{e(text['do_next'])}</div>
-    <a href="#rr-fix">See the reviews behind it →</a></div>
-</div>""", unsafe_allow_html=True)
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="lbl">Bad reviews (1–3★)</div><div class="num">{bad_val}</div>
+    <div class="lbl">{last['bad']} of {last['n']} {bad_chip}</div></div>
+  <div class="kpi"><div class="lbl">#1 problem</div>
+    <div class="num" style="font-size:16px;line-height:1.25;min-height:40px">{e(top1.label) if top1 else '–'}</div>
+    <div class="lbl">{f"{top1.stars_lost:g}★ lost · {top1.n} reviews" if top1 else 'not enough complaints'}</div></div>
+  <div class="kpi"><div class="lbl">Most praised</div>
+    <div class="num" style="font-size:16px;line-height:1.25;min-height:40px">{e(strong['items'][0]['label']) if strong['items'] else '–'}</div>
+    <div class="lbl">{f"{strong['items'][0]['n']} of {strong['good_with_text']} good reviews" if strong['items'] else ''}</div></div>
+  <div class="kpi"><div class="lbl">Replies due</div><div class="num">{replies_due}</div>
+    <div class="lbl">bad reviews with no reply</div></div>
+</div>
+<div class="next"><div class="t"><div class="lbl" style="opacity:.8">DO THIS NEXT</div>{e(text['do_next'])}</div>
+  <a href="#rr-fix" title="See the reviews behind it">→</a></div>
+""", unsafe_allow_html=True)
 if text["source"] == "template":
-    st.caption("Summary uses a plain template: the AI's version failed a fact check.")
+    st.caption("Plain template used: the AI's summary failed a fact check.")
 
 
 # ---------------- 2 · sticky tabs ----------------
@@ -249,60 +269,55 @@ if text["source"] == "template":
 st.markdown("""<div class="rr-tabs" id="rr-tabs">
 <a href="#rr-fix" data-t="rr-fix" class="active">Fix first</a><a href="#rr-working" data-t="rr-working">Working</a>
 <a href="#rr-trend" data-t="rr-trend">Trend</a><a href="#rr-complaints" data-t="rr-complaints">Complaints</a>
-<a href="#rr-when" data-t="rr-when">When</a></div>""",
-            unsafe_allow_html=True)
+<a href="#rr-when" data-t="rr-when">When</a></div>""", unsafe_allow_html=True)
 
-window_note = (f"<div class='rr-note'>📅 {e(w.label)} ({w.range_text}). {e(w.reason)}</div>"
-               if w.widened else "")
+window_chip = chip(f"📅 {w.label.lower()} · too few recent complaints", "warn") if w.widened else ""
 
 
-def section(anchor: str, title: str, subtitle: str) -> None:
-    st.markdown(f"<div class='rr-section' id='{anchor}'><h2>{title}</h2>"
+def section(anchor: str, title: str, subtitle: str, extra: str = "") -> None:
+    st.markdown(f"<div class='rr-section' id='{anchor}'><div class='card-h'><h2>{title}</h2>{extra}</div>"
                 f"<div class='rr-sub'>{subtitle}</div></div>", unsafe_allow_html=True)
 
 
 # ---------------- 3 · Fix first ----------------
 
 total_complaints = metrics.complaint_review_count(conn, place_id, w)
-section("rr-fix", "1 · Fix first",
-        f"The problems that cost you the most stars · {w.label.lower()} ({w.range_text})")
-st.markdown(window_note, unsafe_allow_html=True)
+section("rr-fix", "Fix first", f"Ranked by stars lost · {w.range_text}", window_chip)
 
 if not top:
-    st.markdown("<div class='rr-note'>Not enough complaints to rank problems yet "
-                f"(each needs at least {metrics.MIN_FIX_MENTIONS}).</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='card'><span class='lbl'>Not enough complaints to rank yet "
+                f"(each needs {metrics.MIN_FIX_MENTIONS}+).</span></div>", unsafe_allow_html=True)
 else:
     shown = top[:3]
-    pick = st.segmented_control("See why", [f"#{i + 1}" for i in range(len(shown))], default="#1",
-                                key=f"pick-{place_id}") or "#1"
+    pick = st.segmented_control("Show", [f"#{i + 1}" for i in range(len(shown))], default="#1",
+                                key=f"pick-{place_id}", label_visibility="collapsed") or "#1"
     sel = int(pick[1:]) - 1
     rows = ""
     for i, p in enumerate(shown):
         pct = round(100 * p.n / total_complaints) if total_complaints else 0
-        ring = f"conic-gradient({INK if i == sel else CORAL} {pct * 3.6}deg, #F1E3CB 0)"
-        normal = ""
-        if p.normal is not None:
-            unit = "month" if w.days == 30 else w.label.lower().replace("last ", "")
-            normal = f" · a normal {unit}: {p.normal:g}"
-        rows += (f"<div class='rr-row {'sel' if i == sel else ''}'><div class='rr-rank'>#{i + 1}</div>"
-                 f"<div class='t'><b>{e(p.label)}</b><br>In {p.n} of {total_complaints} reviews with "
-                 f"complaints ({p.n_bad_reviews} of them 1–3★) · cost {p.stars_lost:g} stars{normal}</div>"
-                 f"<div class='rr-ring' style='background:{ring}'><span>{pct}%</span></div></div>")
-    st.markdown(rows, unsafe_allow_html=True)
+        ring = f"conic-gradient({CORAL if i == sel else GREEN_2} {pct * 3.6}deg, #EEF1F0 0)"
+        rows += (f"<div class='row {'sel' if i == sel else ''}'><div class='rank'>#{i + 1}</div>"
+                 f"<div class='t'><b>{e(p.label)}</b><span class='lbl'>{p.n} reviews · {p.n_bad_reviews} bad</span></div>"
+                 f"<div class='r'><div class='num' style='font-size:17px;color:{CORAL}'>{p.stars_lost:g}★</div>"
+                 f"<div class='lbl'>lost</div></div>"
+                 f"<div class='ring' style='background:{ring}'><span>{pct}%</span></div></div>")
+    st.markdown(f"<div class='card'>{rows}<div class='lbl' style='margin-top:6px'>% = share of the "
+                f"{total_complaints} reviews with complaints</div></div>", unsafe_allow_html=True)
 
     p = shown[sel]
     avg_these = sum(m["stars"] for m in p.evidence) / len(p.evidence)
-    rose = ""
     if p.normal is not None:
         diff = p.n - p.normal
-        rose = (f" A normal {'month' if w.days == 30 else w.label.lower().replace('last ', '')} has {p.normal:g}, "
-                f"so this is {'up' if diff > 0 else 'down' if diff < 0 else 'the same'}"
-                + (f" by {abs(diff):g}." if diff else "."))
-    st.markdown(f"""<div class="rr-card rr-why"><div class="rr-eyebrow">Why #{sel + 1} is on this list</div>
-<ol><li>It comes up in <b>{p.n}</b> reviews ({w.label.lower()}), <b>{p.n_bad_reviews}</b> of them 1–3★.</li>
-<li>Those reviews average <b>{avg_these:.1f}★</b>, against <b>{stars(p.drag + avg_these)}</b> for all reviews in the same period.</li>
-<li>Together they cost you <b>{p.stars_lost:g} stars</b> (each review's missing stars, shared between the problems it mentions).{rose}</li></ol></div>""",
-                unsafe_allow_html=True)
+        vs_normal = (f"<div class='num'>{p.normal:g}</div><div class='lbl'>a normal "
+                     f"{'month' if w.days == 30 else 'period'} "
+                     + (chip(f"▲ {diff:g}", "bad") if diff >= 0.5 else chip(f"▼ {abs(diff):g}", "good")
+                        if diff <= -0.5 else chip("same")) + "</div>")
+    else:
+        vs_normal = "<div class='num'>–</div><div class='lbl'>no normal yet</div>"
+    st.markdown(f"""<div class="minis">
+<div class="mini"><div class="num">{p.n}</div><div class="lbl">reviews · {p.n_bad_reviews} bad</div></div>
+<div class="mini"><div class="num">{avg_these:.1f}★</div><div class="lbl">their avg · all {stars(p.drag + avg_these)}</div></div>
+<div class="mini">{vs_normal}</div></div>""", unsafe_allow_html=True)
 
     key = f"rev-{place_id}-{p.aspect}"
     idx = st.session_state.get(key, 0) % len(p.evidence)
@@ -311,11 +326,11 @@ else:
     body = e(hide_names(clean_text(r["text_translated"] or r["text"]), place["name"]))
     q = e(hide_names(m["quote"], place["name"]))
     body = body.replace(q, f"<mark>{q}</mark>", 1) if q in body else body
-    when = date.fromisoformat(r["published_at"][:10]).strftime("%d %b %Y")
-    reply = "✓ owner replied" if r["owner_reply"] else "no reply yet"
-    st.markdown(f"<div class='rr-muted'>Review {idx + 1} of {len(p.evidence)} · {'★' * r['stars']}"
-                f"{'☆' * (5 - r['stars'])} · {when} · {reply}</div>"
-                f"<div class='rr-review'>{body}</div>", unsafe_allow_html=True)
+    when = date.fromisoformat(r["published_at"][:10]).strftime("%d %b")
+    replied = chip("✓ replied", "good") if r["owner_reply"] else chip("no reply", "bad")
+    st.markdown(f"<div class='card' style='margin-bottom:6px'><div class='card-h'><span class='lbl'>Review {idx + 1}/"
+                f"{len(p.evidence)} · {'★' * r['stars']}{'☆' * (5 - r['stars'])} · {when}</span>{replied}</div>"
+                f"<div class='rr-review' style='margin-bottom:0'>{body}</div></div>", unsafe_allow_html=True)
     b1, b2, b3 = st.columns([1, 1, 2.2])
     if b1.button("◀", key=f"{key}-p", width="stretch"):
         st.session_state[key] = idx - 1
@@ -323,7 +338,7 @@ else:
     if b2.button("▶", key=f"{key}-n", width="stretch"):
         st.session_state[key] = idx + 1
         st.rerun()
-    if b3.button("✍ Reply to this", key=f"{key}-d", width="stretch"):
+    if b3.button("✍ Reply", key=f"{key}-d", width="stretch", type="primary"):
         st.session_state[f"{key}-open"] = m["review_id"]
     if st.session_state.get(f"{key}-open") == m["review_id"]:
         views.reply_box(conn, place_id, place["name"], m["review_id"], f"fix-{views.short_key(m['review_id'])}")
@@ -331,41 +346,48 @@ else:
 
 # ---------------- 4 · What's working ----------------
 
-section("rr-working", "2 · What's working",
-        f"What the {strong['good_with_text']} good reviews (4–5★) with text praise · "
-        f"{w.label.lower()} ({w.range_text})")
-colours = [TEAL, LAVENDER, PEACH]
+section("rr-working", "What's working", f"Share of {strong['good_with_text']} good reviews (4–5★) · {w.range_text}")
 if not strong["items"]:
-    st.markdown("<div class='rr-note'>No praise tagged in this period.</div>", unsafe_allow_html=True)
-for i, it in enumerate(strong["items"]):
-    fg = "#fff" if colours[i] == TEAL else INK
-    st.markdown(f"""<div class="rr-strength" style="background:{colours[i]};color:{fg}">
-<div style="font-size:17px;font-weight:800">{e(it['label'])}</div>
-<div class="n">{it['n']} of {strong['good_with_text']} good reviews ({100 * it['share']:.0f}%)</div>
-<div class="q">“{e(hide_names(it['quote']['quote'], place['name']))}”</div></div>""", unsafe_allow_html=True)
+    st.markdown("<div class='card'><span class='lbl'>No praise tagged in this period.</span></div>",
+                unsafe_allow_html=True)
+else:
+    rows = ""
+    for it in strong["items"]:
+        quote = e(hide_names(it["quote"]["quote"], place["name"]))
+        rows += (f"<div style='padding:8px 0;border-top:1px solid {LINE}'><div class='card-h'><b style='font-size:14px'>"
+                 f"{e(it['label'])}</b><span class='num' style='font-size:17px;color:{GREEN}'>{100 * it['share']:.0f}%"
+                 f"</span></div><div class='bar'><div style='width:{100 * it['share']:.0f}%'></div></div>"
+                 f"<div class='card-h'><span class='q'>“{quote}”</span><span class='lbl'>{it['n']}/{strong['good_with_text']}"
+                 f"</span></div></div>")
+    st.markdown(f"<div class='card' style='padding-top:6px'>{rows}</div>", unsafe_allow_html=True)
 
 
 # ---------------- 5 · Rating trend ----------------
 
-section("rr-trend", "3 · Rating trend", "Average stars per calendar month · tap a dot for details")
+first_pt = next((t for t in trend if t["avg"] is not None), None)
+last_pt = next((t for t in reversed(trend) if t["avg"] is not None), None)
+trend_chip = ""
+if first_pt and last_pt and first_pt is not last_pt:
+    d = last_pt["avg"] - first_pt["avg"]
+    trend_chip = chip(f"{'▼' if d < 0 else '▲'} {abs(d):.1f}★ since {first_pt['label']}", "bad" if d < 0 else "good")
+section("rr-trend", "Rating trend", "Average stars per month · tap a dot", trend_chip)
 data_start = conn.execute("SELECT MIN(published_at) FROM reviews WHERE place_id = ?", (place_id,)).fetchone()[0]
 loaded_from = data_start[:7] if data_start else None
 
-xs, ys, hover, conf, sizes = [], [], [], [], []
+xs, ys, hover, conf = [], [], [], []
 prev_pt = None
 for t in trend:
     if t["avg"] is None:
         continue
     month = date(t["year"], int(t["month"][5:]), 1)
-    period = (f"{month:%B} (1–{t['through_day']} {month:%b}, so far)" if t["partial"]
-              else f"{month:%B %Y}")
-    msg = f"{period}: {t['avg']:.1f}★ from {t['n']} reviews."
+    label = f"{month:%B} (1–{t['through_day']} {month:%b}, so far)" if t["partial"] else f"{month:%B %Y}"
+    msg = f"{label}: {t['avg']:.1f}★ from {t['n']} reviews."
     if prev_pt:
         d = t["avg"] - prev_pt["avg"]
-        msg += (f"<br>{'Down' if d < 0 else 'Up' if d > 0 else 'Same as'} {abs(d):.1f}★ "
-                f"{'from' if d else ''} {prev_pt['label']} ({prev_pt['avg']:.1f}★).").replace("Same as 0.0★ ", "Same as ")
+        msg += f"<br>{'Down' if d < 0 else 'Up'} {abs(d):.1f}★ from {prev_pt['label']}." if abs(d) >= 0.05 \
+            else f"<br>About the same as {prev_pt['label']}."
     if t["low_confidence"]:
-        msg += f"<br>Low confidence: fewer than {metrics.LOW_CONFIDENCE} reviews, one review moves it a lot."
+        msg += f"<br>Low confidence: fewer than {metrics.LOW_CONFIDENCE} reviews."
     xs.append(t["month"]); ys.append(t["avg"]); hover.append(msg); conf.append(not t["low_confidence"])
     prev_pt = t
 
@@ -373,76 +395,60 @@ ticks = [t["month"] for t in trend]
 tick_text = [f"{t['label']}<br>{t['year']}" if (i == 0 or t["label"] == "Jan") else t["label"]
              for i, t in enumerate(trend)]
 fig = go.Figure()
-fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=INK, width=2.5, shape="spline"),
-                         hoverinfo="skip", showlegend=False))
+fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=GREEN_2, width=3, shape="spline"),
+                         fill="tozeroy", fillcolor="rgba(46,125,103,0.08)", hoverinfo="skip", showlegend=False))
 fig.add_trace(go.Scatter(
     x=xs, y=ys, mode="markers", showlegend=False, text=hover, hovertemplate="%{text}<extra></extra>",
-    marker=dict(size=[13 if c else 12 for c in conf],
-                color=[TEAL if c else CREAM for c in conf],
-                symbol=["circle" if c else "circle-open-dot" for c in conf],
-                line=dict(width=2.5, color=[TEAL if c else CORAL for c in conf]))))
+    marker=dict(size=11, color=[GREEN if c else CARD for c in conf],
+                line=dict(width=2.5, color=[GREEN if c else CORAL for c in conf]))))
 fig.update_layout(
-    height=260, margin=dict(l=6, r=6, t=10, b=6), paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="rgba(0,0,0,0)", font=dict(family="Plus Jakarta Sans", color=INK, size=12),
-    hoverlabel=dict(bgcolor=INK, font_color="#fff", font_size=12, bordercolor=INK),
+    height=220, margin=dict(l=4, r=4, t=8, b=4), paper_bgcolor="rgba(0,0,0,0)",
+    plot_bgcolor="rgba(0,0,0,0)", font=dict(family="Plus Jakarta Sans", color=MUTED, size=11),
+    hoverlabel=dict(bgcolor=GREEN, font_color="#fff", font_size=12, bordercolor=GREEN),
     xaxis=dict(tickmode="array", tickvals=ticks, ticktext=tick_text, range=[-0.5, len(ticks) - 0.5],
                type="category", categoryorder="array", categoryarray=ticks, showgrid=False, fixedrange=True,
-               tickangle=0, tickfont=dict(size=10)),
-    yaxis=dict(title="Average stars", range=[1, 5.2], dtick=1, ticksuffix="★", gridcolor="#EADBC2",
-               fixedrange=True))
-st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
-notes = [f"● filled = {metrics.LOW_CONFIDENCE}+ reviews that month · ◎ hollow = fewer (low confidence)"]
-if loaded_from and loaded_from > ticks[0]:
-    lf = date.fromisoformat(loaded_from + "-01")
-    notes.append(f"Reviews before {lf:%b %Y} aren't loaded (we pull the newest 500), so earlier months are blank.")
-st.markdown("<div class='rr-muted'>" + "<br>".join(notes) + "</div>", unsafe_allow_html=True)
+               tickangle=0, tickfont=dict(size=9.5)),
+    yaxis=dict(range=[1, 5.2], dtick=1, ticksuffix="★", gridcolor=LINE, fixedrange=True, zeroline=False))
+with st.container(border=True):
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    note = f"● {metrics.LOW_CONFIDENCE}+ reviews · ○ fewer (low confidence)"
+    if loaded_from and loaded_from > ticks[0]:
+        note += f" · data from {date.fromisoformat(loaded_from + '-01'):%b %Y}"
+    st.markdown(f"<div class='lbl'>{note}</div>", unsafe_allow_html=True)
 
 
 # ---------------- 6 · All complaints ----------------
 
-section("rr-complaints", "4 · All complaints",
-        f"What {total_complaints} reviews with complaints mention, and how that compares with normal")
-st.markdown(window_note, unsafe_allow_html=True)
-if w.days == 30:
-    opt_now, opt_normal = f"This month ({w.range_text})", "A normal month"
-else:
-    opt_now, opt_normal = f"{w.label} ({w.range_text})", f"A normal {w.label.lower().replace('last ', '')}"
-view = st.segmented_control("Show", [opt_now, opt_normal], default=opt_now, key=f"view-{place_id}") or opt_now
-
+section("rr-complaints", "All complaints", f"{total_complaints} reviews with complaints · {w.range_text}",
+        window_chip)
 if not comps:
-    st.markdown("<div class='rr-note'>No complaints in this period.</div>", unsafe_allow_html=True)
-elif view == opt_normal and w.baseline_start is None:
-    st.markdown("<div class='rr-note'>Not enough earlier reviews to say what normal looks like.</div>",
+    st.markdown("<div class='card'><span class='lbl'>No complaints in this period.</span></div>",
                 unsafe_allow_html=True)
 else:
-    show_now = view == opt_now
-    vals = [(c, c["n"] if show_now else (c["normal"] or 0)) for c in comps]
-    vals = [v for v in vals if v[1] > 0]
-    vals.sort(key=lambda v: -v[1])
-    biggest = max(v for _, v in vals) if vals else 1
-    bars = ""
-    for c, v in vals:
-        badge = ""
-        if show_now and c["delta"] is not None:
-            d = c["delta"]
-            if d >= 0.5:
-                badge = f"<span class='rr-badge' style='background:{CORAL}'>↑ {d:g} more</span>"
-            elif d <= -0.5:
-                badge = f"<span class='rr-badge' style='background:#CDE7DF'>↓ {abs(d):g} fewer</span>"
-            else:
-                badge = "<span class='rr-badge' style='background:#F1E3CB'>■ same</span>"
-        colour = CORAL if show_now else LAVENDER
-        from_bad = f" ({c['n_bad_reviews']} in 1–3★)" if show_now else " a period on average"
-        bars += (f"<div class='rr-bar'><div><b>{e(c['label'])}</b> · {v:g}{from_bad}</div>"
-                 f"<div>{badge}</div><div class='track'><div class='fill' style='width:{100 * v / biggest:.0f}%;"
-                 f"background:{colour}'></div></div></div>")
-    st.markdown(bars, unsafe_allow_html=True)
-foot = f"This period: {w.range_text}."
-if w.baseline_start:
+    rows_c = sorted(comps, key=lambda c: c["n"])[-8:]          # top 8, biggest at the top of the chart
+    labels = [c["label"] for c in rows_c]
+    now_vals = [c["n"] for c in rows_c]
     unit = "month" if w.days == 30 else w.label.lower().replace("last ", "")
-    foot += f" A normal {unit}: average of {w.baseline_text} ({w.baseline_periods:.1f} × {w.days} days)."
-st.markdown(f"<div class='rr-muted'>{foot} Counts are complaints; one review can complain about several things.</div>",
-            unsafe_allow_html=True)
+    cfig = go.Figure()
+    cfig.add_trace(go.Bar(y=labels, x=now_vals, orientation="h", name="This period", marker_color=CORAL,
+                          text=now_vals, textposition="outside", cliponaxis=False,
+                          hovertemplate="%{y}: %{x} complaints<extra></extra>"))
+    if w.baseline_start:
+        cfig.add_trace(go.Bar(y=labels, x=[c["normal"] or 0 for c in rows_c], orientation="h",
+                              name=f"A normal {unit}", marker_color="#C9D3CF",
+                              hovertemplate="%{y}: %{x} in a normal " + unit + "<extra></extra>"))
+    cfig.update_layout(
+        barmode="group", bargap=0.25, height=60 + 38 * len(rows_c), margin=dict(l=4, r=24, t=4, b=4),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Plus Jakarta Sans", color=INK, size=11),
+        showlegend=False,
+        xaxis=dict(visible=False, fixedrange=True), yaxis=dict(fixedrange=True, tickfont=dict(size=11)))
+    with st.container(border=True):
+        st.plotly_chart(cfig, width="stretch", config={"displayModeBar": False})
+        foot = (f"<span style='color:{CORAL}'>■</span> this period"
+                + (f" &nbsp; <span style='color:#C9D3CF'>■</span> a normal {unit} (avg of {w.baseline_text})"
+                   if w.baseline_start else "") + " · one review can mention several problems")
+        st.markdown(f"<div class='lbl'>{foot}</div>", unsafe_allow_html=True)
 
 
 # ---------------- 7 · When problems happen (D18) ----------------
@@ -451,69 +457,53 @@ ws, we = metrics.when_window(as_of)
 data_from = conn.execute("SELECT MIN(published_at) FROM reviews WHERE place_id = ? AND published_at >= ?",
                          (place_id, ws.isoformat())).fetchone()[0]
 shown_from = date.fromisoformat(data_from[:10]) if data_from else ws
-section("rr-when", "5 · When problems happen",
-        f"Bad reviews (1–3★) by day and time · {metrics.fmt_range(shown_from, we)} · "
-        "by when reviews were <b>posted</b>, not the visit time")
-
-
-def when_bars(rows: list[dict], name_key: str, extra_key: str | None = None) -> str:
-    best, worst = metrics.best_and_worst(rows)
-    biggest = max((r["bad_share"] or 0) for r in rows) or 1
-    html_rows = ""
-    for r in rows:
-        name = r[name_key] + (f" <span class='rr-muted'>{r[extra_key]}</span>" if extra_key else "")
-        if r["n"] == 0:
-            detail, badge, width = "no reviews", "", 0
-        else:
-            detail = f"{r['bad']} of {r['n']} bad ({100 * r['bad_share']:.0f}%) · avg {r['avg']:.1f}★"
-            width = 100 * (r["bad_share"] or 0) / biggest
-            badge = ""
-            if r["low_confidence"]:
-                badge = "<span class='rr-low' style='border-color:#6E655B;color:#6E655B'>few reviews</span>"
-            elif best and r is best:
-                badge = f"<span class='rr-badge' style='background:#CDE7DF'>✓ best</span>"
-            elif worst and r is worst:
-                badge = f"<span class='rr-badge' style='background:{CORAL}'>▲ worst</span>"
-        colour = "#D9CBB4" if r["low_confidence"] else CORAL
-        html_rows += (f"<div class='rr-bar'><div><b>{name}</b> · {detail}</div><div>{badge}</div>"
-                      f"<div class='track'><div class='fill' style='width:{width:.0f}%;background:{colour}'></div></div></div>")
-    return html_rows
-
+section("rr-when", "When problems happen", f"Bad reviews (1–3★) by day × time posted · {metrics.fmt_range(shown_from, we)}")
 
 days = metrics.by_weekday(conn, place_id, ws, we)
 slots = metrics.by_time_of_day(conn, place_id, ws, we)
 d_best, d_worst = metrics.best_and_worst(days)
 t_best, t_worst = metrics.best_and_worst(slots)
-headline = []
-if d_worst:
-    headline.append(f"📅 Most bad reviews on <b>{d_worst['day']}</b> ({100 * d_worst['bad_share']:.0f}%), "
-                    f"fewest on <b>{d_best['day']}</b> ({100 * d_best['bad_share']:.0f}%).")
-if t_worst:
-    headline.append(f"🕐 Posted at <b>{t_worst['slot'].lower()}</b>: {100 * t_worst['bad_share']:.0f}% bad, "
-                    f"vs {100 * t_best['bad_share']:.0f}% at {t_best['slot'].lower()}.")
-if not headline:
-    headline.append(f"Too few reviews to compare days or times (each needs {metrics.LOW_CONFIDENCE}+).")
-st.markdown("<div class='rr-note'>" + "<br>".join(headline) + "</div>", unsafe_allow_html=True)
+kp = ""
+for title, worst, best, name in [("Worst day", d_worst, d_best, "day"), ("Worst time", t_worst, t_best, "slot")]:
+    if worst:
+        best_txt = chip(f"best: {best[name]} {100 * best['bad_share']:.0f}%", "good")
+        kp += (f"<div class='kpi'><div class='lbl'>{title}</div><div class='num'>{worst[name]}</div>"
+               f"<div class='lbl'>{100 * worst['bad_share']:.0f}% bad {best_txt}</div></div>")
+    else:
+        kp += f"<div class='kpi'><div class='lbl'>{title}</div><div class='num'>–</div><div class='lbl'>too few reviews</div></div>"
+st.markdown(f"<div class='kpis'>{kp}</div>", unsafe_allow_html=True)
 
-st.markdown("**📅 By day of the week**", unsafe_allow_html=True)
-st.markdown(when_bars(days, "day"), unsafe_allow_html=True)
-st.markdown("**🕐 By time of day**", unsafe_allow_html=True)
-st.markdown(when_bars(slots, "slot", "hours"), unsafe_allow_html=True)
+grid = metrics.day_time_grid(conn, place_id, ws, we)
+z = [[c["bad"] for c in row] for row in grid]
+txt = [[str(c["bad"]) if c["n"] else "" for c in row] for row in grid]
+hov = [[f"{metrics.WEEKDAYS[i]} {metrics.TIME_SLOTS[j][0].lower()}: {c['bad']} bad of {c['n']} reviews"
+        for j, c in enumerate(row)] for i, row in enumerate(grid)]
+hfig = go.Figure(go.Heatmap(
+    z=z, x=["Morn<br>6–12", "Lunch<br>12–4", "Eve<br>4–8", "Night<br>8–12", "Late<br>12–6"],
+    y=metrics.WEEKDAYS, text=txt,
+    texttemplate="%{text}", textfont=dict(size=11), customdata=hov, hovertemplate="%{customdata}<extra></extra>",
+    colorscale=[[0, "#F4F7F6"], [0.35, "#F8C9C3"], [1, CORAL]], showscale=False, xgap=3, ygap=3))
+hfig.update_layout(height=300, margin=dict(l=4, r=4, t=34, b=4), paper_bgcolor="rgba(0,0,0,0)",
+                   plot_bgcolor="rgba(0,0,0,0)", font=dict(family="Plus Jakarta Sans", color=MUTED, size=10),
+                   yaxis=dict(autorange="reversed", fixedrange=True),
+                   xaxis=dict(fixedrange=True, side="top", tickangle=0, tickfont=dict(size=10)))
+with st.container(border=True):
+    st.plotly_chart(hfig, width="stretch", config={"displayModeBar": False})
+    st.markdown("<div class='lbl'>Number = bad reviews in that slot. By time <b>posted</b> (Indian time), "
+                "not the visit time.</div>", unsafe_allow_html=True)
 
-st.markdown("**🔥 Bad days**: 2+ complaints about the same thing on one day", unsafe_allow_html=True)
 bad = metrics.bad_days(conn, place_id, ws, we)
+st.markdown(f"<div class='card-h' style='margin:8px 0 4px'><b style='font-size:14px'>🔥 Bad days</b>"
+            f"{chip(f'{len(bad)} days', 'bad' if bad else 'good')}</div>"
+            "<div class='lbl' style='margin-bottom:6px'>2+ complaints about the same thing on one day</div>",
+            unsafe_allow_html=True)
 if not bad:
-    st.markdown("<div class='rr-note'>No bad days: complaints are spread out, not bunched on one day.</div>",
+    st.markdown("<div class='card'><span class='lbl'>None: complaints are spread out.</span></div>",
                 unsafe_allow_html=True)
-else:
-    st.markdown(f"<div class='rr-muted'>{len(bad)} in this period. Worth asking the team what happened on "
-                "that shift.</div>", unsafe_allow_html=True)
-    for b in bad[:6]:
-        with st.expander(f"{b['weekday']} {b['date']:%d %b} · {b['label']}: {b['n']} complaints"):
-            for rid in dict.fromkeys(b["review_ids"]):
-                views.review_card(conn, place["name"], rid)
-st.markdown("<div class='rr-muted'>Times are converted to Indian time. A review posted late at night may "
-            "be about lunch, so treat these as hints to check with your team.</div>", unsafe_allow_html=True)
+for b in bad[:6]:
+    with st.expander(f"{b['weekday']} {b['date']:%d %b} · {b['label']} · {b['n']}"):
+        for rid in dict.fromkeys(b["review_ids"]):
+            views.review_card(conn, place["name"], rid)
 
 
 # ---------------- 8 · bottom bar ----------------

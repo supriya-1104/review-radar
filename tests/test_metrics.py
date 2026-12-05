@@ -139,3 +139,12 @@ def test_best_and_worst_skip_small_buckets():
     best, worst = metrics.best_and_worst(rows)
     assert best["day"] == "Mon" and worst["day"] == "Wed"
     assert metrics.best_and_worst(rows[:2]) == (None, None)
+
+
+def test_day_time_grid_counts(conn):
+    s, e = metrics.when_window(AS_OF)
+    grid = metrics.day_time_grid(conn, "P", s, e)
+    assert len(grid) == 7 and len(grid[0]) == 5
+    tue_evening = grid[1][2]                      # a1 (5★) and a5 (1★), both 17:30 IST
+    assert tue_evening == {"n": 2, "bad": 1}
+    assert sum(c["n"] for row in grid for c in row) == 10
