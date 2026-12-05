@@ -56,7 +56,7 @@ Across all answers (not counted as fails): answers are paragraphs; owners need
 scannable pointers with tags, counts and refs. The automatic number check
 raised 2 false alarms (q21, q28).
 
-## Day 7 fix targets (proposed, to confirm)
+## Day 7 fix targets (confirmed 2026-12-05)
 1. **Doesn't look at all topics:** give the analyst the dashboard's Fix-first
    ranking as a tool, so it always checks all 11 topics, and require a
    concrete next step + top 3 when data is thin (also covers q03, q04).
