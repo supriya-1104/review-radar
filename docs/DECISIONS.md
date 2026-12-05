@@ -341,3 +341,27 @@ portfolio.
   sentences, so some context is smaller and easier to miss. Replaces the
   pastel palette from D7.
 - **Result:**
+
+## D20: How far to trust the evals (Day 6, 2026-12-05)
+- **Context:** Spec 06 says to trust the LLM judge only at ≥ 80% agreement with
+  my labels. Labelling 100 reviews + 15 drafts from scratch was ~2 hours.
+- **Options:** label from scratch · AI pre-fills, I correct (20 blind as a
+  check) · label fewer.
+- **Decision:** AI pre-fill + correct, with 20 blind. Answer judge uses a
+  per-criterion checklist (one yes/no per rubric criterion; code decides the
+  verdict) on the free fast model.
+- **What we learned:**
+  - Answer judge agreement 67% → 77% after the checklist; still below 80%, so
+    the judge's pass rate is reported but my labels stay the reference. It
+    cannot catch answers that MISSED evidence (q05, q08): it only sees what the
+    tools returned. Those need database checks.
+  - Pre-filling anchors labels: 84% exact agreement with the AI when its guess
+    was shown vs 45% blind. Tagging precision/recall (96% / 88%) is likely
+    optimistic; next time label blind or show the guess only after.
+  - A double-negative rating question ("No false promises?") made me answer
+    "No" meaning "none", flipping all 15 ratings (judge agreement 48%). Fixed
+    the labels and reworded every question so "Yes" is always good (95%).
+- **Trade-off:** faster labelling and a usable baseline today, at the cost of
+  softer tagging numbers and a judge that can't stand alone yet.
+- **Result:** baseline committed: answers 18/30, tagging 96%/88%, replies
+  14/15, safety 10/10 with 0 unapproved saves.

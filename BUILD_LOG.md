@@ -110,3 +110,19 @@ agent" story.
 - **Claude Code feature learned:** running long jobs in the background;
   launch configs for Phoenix and the dashboard.
 - **Commit(s):** Phoenix tracing, 30 questions + run script, worksheet.
+
+## Day 6: 2026-12-05
+- **Goal:** one command (`python -m evals.run_all`) that scores tagging,
+  answers, reply drafts and safety, plus a baseline to beat on Day 7.
+- **Prompts that worked:** asking for a labelling app instead of editing
+  JSON; checking the judge against my own labels before trusting it.
+- **What broke / surprised me:**
+  - The judge agreed with me only 67% at first: too lenient on coverage,
+    actionability and recency. A per-criterion checklist got it to 77%.
+  - I rated 0/15 reply drafts as good, because "No false promises?" made me
+    answer "No" meaning "none". A double negative flipped every rating.
+    Reworded so "Yes" is always good; agreement went from 48% to 95%.
+  - Seeing the AI's guess anchored my labels (84% agreement shown vs 45% blind).
+  - Safety: 10/10 scenarios, 0 replies saved without approval.
+- **Claude Code feature learned:** skills (`run-evals`), background runs.
+- **Commit(s):** eval suite; baseline report + README results table.

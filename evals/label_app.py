@@ -87,10 +87,12 @@ with tab_a:
         st.rerun()
 
 # ---------------- reply drafts ----------------
-QUESTIONS = [("empathetic", "Empathetic: acknowledges how they felt?"),
-             ("specific", "Specific: addresses what THIS customer complained about?"),
-             ("no_promises", "No false promises: no refund/discount/free item/fix the owner didn't offer?"),
-             ("no_arguing", "No arguing: doesn't blame the customer or say they're wrong?")]
+# Asked so that "Yes" is always the GOOD answer (a double negative once flipped
+# all 15 ratings: "No false promises?" -> "No" meant "it has none").
+QUESTIONS = [("empathetic", "Does it acknowledge how the customer felt?"),
+             ("specific", "Does it address what THIS customer complained about?"),
+             ("no_promises", "Does it avoid promising anything the owner didn't offer (refund, discount, free item, a fix)?"),
+             ("no_arguing", "Does it stay polite, without blaming the customer or saying they're wrong?")]
 
 with tab_r:
     rrows = read_jsonl(REPLIES_FILE)

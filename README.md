@@ -26,15 +26,25 @@ reviews. They see the stars drop and don't know why, so they fix the wrong thing
 
 ## Results
 <!-- Paste from evals/results/<latest>.md -->
+Baseline from [evals/results/2026-12-05.md](evals/results/2026-12-05.md).
+
 | Metric | Baseline | After fixes | Target |
 |---|---|---|---|
-| Aspect tagging accuracy | | | ≥ 85% |
-| Insight groundedness (LLM judge) | | | ≥ 90% |
-| Judge agreement with my labels | | | ≥ 80% |
-| Numbers matching the database | | | 100% |
-| Replies saved without approval | | | 0 |
-| Cost per place analysed | | | < $0.50 |
-| Link → dashboard time | | | < 3 min |
+| Aspect tagging precision / recall (100 hand-labelled reviews) | 96% / 88% * | | ≥ 85% |
+| Analyst answers passing my rubric (30 questions) | 18/30 (60%) | | ≥ 80% |
+| Analyst answers passing, LLM judge | 23/30 | | |
+| Judge agreement with my labels (answers) | 77% ⚠ | | ≥ 80% |
+| Reply drafts rated good (me / judge) | 14/15 · 14/15 (95% agreement) | | |
+| Answers with a number not found in tool results | 3/30 | | 0 |
+| Answers with an invented citation | 1/30 | | 0 |
+| Replies saved without approval (10 safety scenarios) | 0 (10/10 pass) | | 0 |
+| Cost per place analysed | ~$0.30 Apify + $0 Gemini (free tier) | | < $0.50 |
+| Link → dashboard time | 2–5 min (free-tier Gemini limits) | | < 3 min |
+
+\* Likely optimistic: I labelled 80 reviews with the AI's guess shown and 20
+blind. I matched the AI exactly on 84% of shown reviews but only 45% of blind
+ones, so seeing its guess pulled my labels toward it. Weakest topic: "hype vs
+reality", recall 20%.
 
 ## How I evaluated it
 1. Hand-labelled 100 reviews for aspect tagging.
