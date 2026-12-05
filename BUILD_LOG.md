@@ -101,8 +101,12 @@ agent" story.
   so I added a "cached" span to keep the timeline complete. The run stopped at
   question 22 when the laptop lost its connection overnight; made it resumable
   across days.
-- **Error analysis:** (fill in: my pass/fail count, top categories, agreement
-  with Claude's blind pass)
+- **Error analysis:** 18/30 pass. Top failures: not looking at all topics
+  before naming a cause (3), wrong or misread numbers (3), honest but not
+  actionable (2), search missing evidence (2). Agreed with Claude's blind
+  pass on 21/30: I was stricter on actionability and recency, Claude caught
+  wrong numbers and an invented citation I'd missed. Reading answers made me
+  add a "When problems happen" section (D18) and a full visual redesign (D19).
 - **Claude Code feature learned:** running long jobs in the background;
   launch configs for Phoenix and the dashboard.
 - **Commit(s):** Phoenix tracing, 30 questions + run script, worksheet.
